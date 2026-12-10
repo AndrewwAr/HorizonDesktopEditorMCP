@@ -1,0 +1,8 @@
+/src/**/bin/
+/src/**/obj/
+/artifacts/
+/.vs/
+node_modules/
+*.pdb
+*.log
+.env
