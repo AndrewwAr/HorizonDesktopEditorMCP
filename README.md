@@ -8,7 +8,7 @@ A Windows console app and local MCP server for Meta Horizon Worlds Desktop Edito
 - [.NET 9 Desktop Runtime for Windows x64](https://dotnet.microsoft.com/en-us/download/dotnet/9.0) for the included framework-dependent executable. Install the **Desktop Runtime** distribution. Building from source requires the .NET 9 SDK.
 - Node.js 22 or later for the MCP server. The server uses Node's standard library and needs no `npm install`. [Node.js downloads](https://nodejs.org/en/download)
 - Git and access to this private GitHub repository. [Git downloads](https://git-scm.com/downloads)
-- An MCP client with local stdio support, such as Codex. Run the client on the same Windows desktop as the editor.
+- A local MCP client such as Google Antigravity, Claude Desktop, Claude Code, or Codex. Run the client on the same interactive Windows desktop as the editor.
 - An unlocked desktop, English editor UI, and Windows English OCR support. Keep Hierarchy and Properties visible. Use a window at least 900 × 500 pixels, or 1200 × 750 for Build placement. A maximized window works well for Console readback.
 
 ## 2. Clone the repository
@@ -41,9 +41,40 @@ The first command identifies the live world and returns `worldId`. The second se
 
 ## 4. Connect an AI agent over MCP
 
-### Codex
+Choose the section for your client. All four connect to the same local `stdio` server.
 
-From the cloned repository root, run these PowerShell commands. The example registers the server under `horizon_desktop`.
+### Google Antigravity for Windows
+
+1. In the Antigravity app, open **Customizations → Installed → MCP Servers**. Use **Copy Config File Path** to find `mcp_config.json`. In Antigravity IDE, use the agent panel's **MCP Servers → Manage MCP Servers → View raw config**.
+2. Add the `horizon_desktop` entry from the [shared JSON example](#shared-json-configuration). Use your actual Windows paths and keep any existing server entries.
+3. Save the file, then restart `horizon_desktop` from its **More actions** menu or reopen Antigravity. Check that the server appears under installed MCP servers, then run the [first tool call](#verify-the-connection).
+
+[Google Antigravity MCP documentation](https://antigravity.google/docs/mcp/)
+
+### Claude Desktop for Windows
+
+1. Open the Claude Desktop app and select **Settings → Developer → Edit Config** to open `claude_desktop_config.json`.
+2. Add the `horizon_desktop` entry from the [shared JSON example](#shared-json-configuration). Use your actual paths and save the file.
+3. Quit Claude Desktop completely and reopen it. Confirm the local tools are available in a chat, then run the [first tool call](#verify-the-connection). Use a session running on this Windows PC. Cloud sessions cannot reach this local editor process.
+
+[Claude Desktop local MCP setup](https://modelcontextprotocol.io/docs/develop/connect-local-servers)
+
+### Claude Code on Windows
+
+Run these commands in native Windows PowerShell from the cloned repository root. Local scope registers the server for your user in this checkout.
+
+```powershell
+$node = (Get-Command node -ErrorAction Stop).Source
+$server = (Resolve-Path .\mcp\server.mjs).Path
+claude mcp add --transport stdio --scope local horizon_desktop -- $node $server
+claude mcp get horizon_desktop
+```
+
+Start Claude Code from the same checkout. Use `/mcp` to verify the connection, then run the [first tool call](#verify-the-connection). [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp)
+
+### Codex on Windows
+
+From the cloned repository root, run these PowerShell commands to register the server under `horizon_desktop`.
 
 ```powershell
 $node = (Get-Command node -ErrorAction Stop).Source
@@ -52,11 +83,11 @@ codex mcp add horizon_desktop -- $node $server
 codex mcp get horizon_desktop
 ```
 
-Start a new Codex session after registration. Ask the agent to call `horizon_desktop` → `get_editor_state` with the exact world name and confirm the returned ID before making changes.
+Start a new local Codex session and run the [first tool call](#verify-the-connection). In the Codex IDE extension, you can also add a server through **MCP servers → Add server → STDIO**. Use the `command` and `args` values below, then restart the extension. [Codex MCP documentation](https://developers.openai.com/codex/mcp)
 
-### Other stdio MCP clients
+### Shared JSON configuration
 
-Add the same executable and script path using your client's configuration format. For clients that use `mcpServers` JSON, replace the paths below with your own absolute Windows paths.
+For Antigravity, Claude Desktop, and other clients that use `mcpServers` JSON, replace the example paths with absolute paths to your `node.exe` and cloned `mcp/server.mjs`. Run `(Get-Command node).Source` and `(Resolve-Path .\mcp\server.mjs).Path` from the repository root to find them. Use forward slashes in the JSON paths.
 
 ```json
 {
@@ -69,7 +100,15 @@ Add the same executable and script path using your client's configuration format
 }
 ```
 
-Restart or reload the client, then use its tool discovery view. `tools/list` is the authoritative schema for all inputs.
+If the config file already has an `mcpServers` object, merge only the `horizon_desktop` entry into that object.
+
+### Verify the connection
+
+Open a draft in Worlds Desktop Editor on the same Windows desktop. Bring the editor to the foreground before the tool call. In your agent, ask the following, substituting the exact draft name.
+
+> Call `get_editor_state` on `horizon_desktop` for the open draft `Match 3 MCP Test`. Return the `world` and `worldId` from the result.
+
+A successful response contains `ok: true` and the draft's `worldId`. If the server connects but reports `Expected one open Worlds editor`, check that a draft is loaded and its name matches. `tools/list` is the authoritative schema for all inputs.
 
 ## 5. Run tools from an AI agent
 
